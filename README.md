@@ -3,7 +3,7 @@
 App para acompanhar a manutenção dos seus carros: troca de óleo, pneus, freios, revisões e o que mais precisar.
 Mostra o que está vencendo por km ou por data e soma quanto você já gastou.
 
-Cada pessoa cria a própria conta com **e-mail e senha** e vê só os próprios carros.
+Só entra quem o administrador autorizar: cada pessoa recebe um **e-mail e senha** e vê só os próprios carros.
 O login e os dados ficam no [Supabase](https://supabase.com), e a página fica no GitHub Pages.
 Para uso pessoal, os dois são gratuitos.
 
@@ -57,22 +57,40 @@ Os e-mails de confirmação de conta e de nova senha precisam voltar para o seu 
 2. Em **Site URL**, coloque o endereço do seu site (o do passo 4).
 3. Em **Redirect URLs**, adicione o mesmo endereço.
 
-### 6. (Opcional) Ajustes de login
+### 6. Fechar o cadastro: só entra quem você autorizar
 
-Em **Authentication > Sign In / Providers > Email**:
+O app não tem botão de "Criar conta". Para que ninguém consiga se cadastrar por fora do app, feche o cadastro no Supabase:
 
-- **Confirm email** ligado (padrão): a pessoa precisa clicar no link do e-mail antes de entrar. Recomendado.
-- **Minimum password length**: coloque 8, igual ao app.
+1. Abra **Authentication > Sign In / Providers**.
+2. Desligue **Allow new users to sign up** e clique em **Save**.
 
-O e-mail gratuito do Supabase envia poucas mensagens por hora. Para muitos usuários, configure um SMTP próprio em **Authentication > Emails > SMTP Settings**.
+### 7. Criar a conta de cada pessoa
 
-Para traduzir os e-mails, edite os modelos em **Authentication > Emails > Templates**.
+1. Abra **Authentication > Users** e clique em **Add user > Create new user**.
+2. Digite o e-mail e uma senha (mínimo de 8 caracteres).
+3. Deixe marcado **Auto Confirm User** e clique em **Create user**.
+4. Passe o e-mail e a senha para a pessoa.
+
+Para tirar o acesso de alguém, exclua o usuário na mesma tela: os carros e serviços dele são apagados junto.
+
+### Trocar a senha de alguém
+
+O e-mail gratuito do Supabase só entrega mensagens para a equipe do projeto, então o link de "nova senha" não chega para os outros usuários. Troque a senha pelo **SQL Editor**:
+
+```sql
+update auth.users
+set encrypted_password = extensions.crypt('NOVA_SENHA', extensions.gen_salt('bf')),
+    email_confirmed_at = coalesce(email_confirmed_at, now())
+where email = lower('email@da.pessoa');
+```
+
+Depois apague essa consulta do histórico do SQL Editor, porque a senha fica salva nela.
 
 ## Como funciona o login
 
-- **Criar conta**: e-mail e senha (mínimo de 8 caracteres). O Supabase manda um link de confirmação.
-- **Entrar**: e-mail e senha. A sessão fica salva no navegador até você clicar em **Sair**.
-- **Esqueci minha senha**: o Supabase manda um link. Ao abrir, o app pede a nova senha.
+- **Contas**: só o administrador cria, no painel do Supabase (passo 7).
+- **Entrar**: e-mail e senha. A sessão fica salva no navegador até a pessoa clicar em **Sair**.
+- **Esqueci minha senha**: a pessoa fala com o administrador, que troca a senha (veja acima).
 - As senhas nunca passam pelo app de forma legível: o Supabase as guarda criptografadas.
 
 ## Testar no computador

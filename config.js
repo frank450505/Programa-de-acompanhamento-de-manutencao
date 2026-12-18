@@ -2,6 +2,6 @@
 // A chave "anon" / "publishable" é pública e pode ficar aqui.
 // NUNCA coloque aqui a chave "service_role" / "secret".
 window.APP_CONFIG = {
-  supabaseUrl: "https://SEU-PROJETO.supabase.co",
-  supabaseAnonKey: "COLE_AQUI_A_CHAVE_ANON"
+  supabaseUrl: "https://vqgzhucxqjtvrzzqwfgd.supabase.co",
+  supabaseAnonKey: "sb_publishable_ypvdDYx_jeVDNwvSACk0Bw_r_QRpkYc"
 };

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manutenção do carro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--card:light-dark(#f5f5f2,#1b1f23);--ink:light-dark(#16191c,#eceff1);--mut:light-dark(#596067,#9ca5ad);--line:light-dark(#dcded9,#2d3338);--band:#1d2226;--acc:#e8452c;--ok:#2f8f5b;--warn:#d98a00;--bad:#d4322c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(26px,4vw,34px)}
+h2{font-size:clamp(26px,3.6vw,34px)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+.scroll{overflow-x:auto}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.ghost{background:transparent}
+input,select,textarea{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);width:100%}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
+.band{background:var(--band);color:#f2f2ef;padding-bottom:28px}
+.band button{background:#2b3237;border-color:#3b444a;color:#f2f2ef}
+.band .pri{background:var(--acc);border-color:var(--acc)}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button[aria-pressed=true]{background:#f2f2ef;color:#1d2226;border-color:#f2f2ef}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px 40px;align-items:center}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.plate{display:inline-grid;background:#fff;color:#111;border:2px solid #111;border-radius:6px;overflow:hidden;font:700 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.06em;text-align:center;min-width:150px}
+.plate i{display:block;background:#1f4fa8;color:#fff;font:600 10px/1.6 Barlow,sans-serif;font-style:normal;letter-spacing:.1em}
+.plate b{padding:5px 12px}
+.carname{font-size:clamp(34px,6vw,52px);margin:14px 0 4px}
+.odo{display:flex;flex-wrap:wrap;align-items:end;gap:10px 14px;margin-top:16px}
+.odo .big{font-size:clamp(40px,7vw,64px);color:#fff;font-variant-numeric:tabular-nums}
+.odo .big small{font-size:.45em;color:#b7bec4}
+.odo form{display:flex;gap:8px}
+.odo input{width:150px;background:#2b3237;border-color:#3b444a;color:#fff}
+.car{width:100%;max-height:190px;display:block}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}
+.stats div{border-top:2px solid #3b444a;padding-top:8px}
+.stats span{display:block;font-size:13px;color:#b7bec4}
+.stats b{font:700 clamp(20px,3vw,28px)/1.1 "Barlow Condensed",sans-serif}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+section{padding:36px 0 8px}
+.shead{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:16px}
+.shead p{margin:4px 0 0;color:var(--mut)}
+.due{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}
+.item{background:var(--card);border-radius:14px;padding:16px;display:grid;gap:8px}
+.item h3{font-size:22px}
+.item .meta{font-size:14px;color:var(--mut)}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:20px;color:#fff;justify-self:start}
+.s0 .bar i,.s0 .tag{background:var(--ok)}.s1 .bar i,.s1 .tag{background:var(--warn)}.s2 .bar i,.s2 .tag{background:var(--bad)}
+.item .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.item button{min-height:40px}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.filters input{width:220px}.filters select{width:220px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;padding:8px;border-bottom:2px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td .obs{display:block;font-size:14px;color:var(--mut)}
+td.tb{white-space:nowrap;text-align:right}
+td.tb button{min-height:40px;padding:0 10px;margin-left:4px}
+tfoot td{font-weight:700;border:0}
+.empty{background:var(--card);border-radius:14px;padding:24px;color:var(--mut)}
+.note{margin-top:16px;padding:10px 14px;border-radius:10px;background:var(--card);font-size:14px;color:var(--mut)}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 24px));background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog form{padding:22px;display:grid;gap:14px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:480px){.g2{grid-template-columns:minmax(0,1fr)}}
+.dlgacts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.hint{font-size:13px;color:var(--mut);margin:-6px 0 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--band);color:#fff;border-radius:12px;padding:6px 8px 6px 16px;display:none;align-items:center;gap:12px;box-shadow:0 6px 24px #0005;z-index:5}
+#toast button{background:transparent;color:#ffb3a6;border:0}
+.welcome{display:grid;gap:14px;padding:30px 0}
+.welcome p{color:#c9ced2;max-width:60ch;margin:0}
+#login{min-height:100vh;min-height:100dvh;background:var(--band);color:#f2f2ef;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:32px;padding:clamp(20px,5vw,64px)}
+@media(max-width:820px){#login{grid-template-columns:minmax(0,1fr);align-content:start;gap:16px}#login .car{max-height:110px}#login h1{margin:12px 0 6px}#login .lead{margin-bottom:8px}}
+#login h1{font-size:clamp(40px,7vw,64px);margin:18px 0 10px}
+#login .lead{color:#c9ced2;max-width:46ch;margin:0 0 20px;font-size:17px}
+#login .car{max-height:240px}
+.lcard{background:var(--bg);color:var(--ink);border-radius:18px;padding:clamp(22px,4vw,36px);display:grid;gap:16px;max-width:460px;width:100%;justify-self:center;box-shadow:0 20px 60px #0006}
+.lcard h2{font-size:32px}
+.lcard p{margin:0;color:var(--mut);font-size:15px}
+.who{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.who img{width:44px;height:44px;border-radius:50%;flex:none}
+.who b{display:block;font-size:17px}.who span{font-size:14px;color:var(--mut)}
+.lcard .pri{width:100%;min-height:50px;font-size:17px}
+.lcard .pri:disabled{opacity:.6;cursor:wait}
+.chk{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);font-weight:500}
+.chk input{width:20px;min-height:20px;height:20px;accent-color:var(--acc)}
+.alt{background:transparent;border:0;color:var(--mut);text-decoration:underline;min-height:40px;padding:0;justify-self:center;font-weight:500}
+.me{display:flex;align-items:center;gap:8px}
+.me img{width:32px;height:32px;border-radius:50%}
+.me span{font-size:14px;color:#c9ced2}
+.tright{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:12px;padding:4px;gap:4px}
+.tabs button{border:0;background:transparent;min-height:42px}
+.tabs button[aria-selected=true]{background:var(--bg);box-shadow:0 1px 3px #0002}
+#fAuth{display:grid;gap:14px}
+.pw{display:flex;gap:6px}.pw button{flex:none;padding:0 12px;font-weight:500}
+.msg{margin:0;font-size:15px;color:var(--bad)}.msg:empty{display:none}.msg.ok{color:var(--ok)}
+footer{padding:40px 0 60px;color:var(--mut);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack td.tb{padding-inline-start:0}.stack td.tb::before{display:none}.stack tfoot tr{display:block}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<section id="login" aria-labelledby="lgT">
+  <div>
+    <span class="plate"><i>BRASIL</i><b>MANUTENÇÃO</b></span>
+    <h1 id="lgT">Manutenção do carro</h1>
+    <p class="lead">Troca de óleo, pneus, freios e revisões num só lugar, com aviso do que está vencendo por km ou por data.</p>
+    <div id="lgCar"></div>
+  </div>
+  <div class="lcard" id="lgCard">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabIn" data-act="tab" data-v="in" aria-selected="true">Entrar</button>
+      <button type="button" role="tab" id="tabUp" data-act="tab" data-v="up" aria-selected="false">Criar conta</button>
+    </div>
+    <form id="fAuth" novalidate>
+      <h2 id="auT">Entrar</h2>
+      <label id="lbEmail">E-mail<input id="aEmail" type="email" autocomplete="email" required maxlength="120"></label>
+      <label id="lbPass">Senha
+        <span class="pw"><input id="aPass" type="password" autocomplete="current-password" required minlength="8" maxlength="72"><button type="button" data-act="showpw" aria-label="Mostrar senha">Mostrar</button></span>
+      </label>
+      <label id="lbPass2" hidden>Repita a senha<input id="aPass2" type="password" autocomplete="new-password" minlength="8" maxlength="72"></label>
+      <p class="hint" id="pwHint" hidden>Mínimo de 8 caracteres.</p>
+      <p class="msg" id="auMsg" role="alert"></p>
+      <button class="pri" id="auGo">Entrar</button>
+      <button type="button" class="alt" data-act="forgot" id="auForgot">Esqueci minha senha</button>
+    </form>
+  </div>
+</section>
+<div id="app" hidden>
+<header class="band">
+  <div class="wrap top">
+    <h1>Manutenção do carro</h1>
+    <div class="tright"><nav class="chips" id="cars" aria-label="Carros"></nav><div class="me" id="me"></div></div>
+  </div>
+  <div class="wrap" id="hero"><p style="color:#b7bec4">Carregando seus dados…</p></div>
+</header>
+
+<main class="wrap" id="main" hidden>
+  <div id="note"></div>
+  <section aria-labelledby="hDue">
+    <div class="shead">
+      <div><h2 id="hDue">Próximas manutenções</h2><p>Calculado pelo último serviço de cada tipo, por km ou por data — o que vencer primeiro.</p></div>
+      <button class="pri" data-act="newrec">+ Registrar serviço</button>
+    </div>
+    <div class="due" id="due"></div>
+  </section>
+  <section aria-labelledby="hHist">
+    <div class="shead">
+      <h2 id="hHist">Histórico</h2>
+      <div class="filters">
+        <input id="q" type="search" placeholder="Buscar serviço, local, observação" aria-label="Buscar">
+        <select id="ft" aria-label="Filtrar por tipo"></select>
+        <button data-act="csv">Copiar CSV</button>
+      </div>
+    </div>
+    <div id="hist"></div>
+  </section>
+</main>
+
+<footer class="wrap" id="foot"></footer>
+</div>
+
+<dialog id="dlgCar">
+  <form id="fCar">
+    <h2 id="carTitle">Novo carro</h2>
+    <label>Nome / modelo<input id="cNome" required placeholder="ex.: Onix 1.0 2019" maxlength="60"></label>
+    <div class="g2">
+      <label>Placa<input id="cPlaca" maxlength="10" placeholder="ABC1D23" style="text-transform:uppercase"></label>
+      <label>Km atual<input id="cKm" type="number" min="0" step="1" inputmode="numeric" required></label>
+    </div>
+    <div class="dlgacts"><button type="button" class="ghost" data-act="close">Cancelar</button><button class="pri">Salvar</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgRec">
+  <form id="fRec">
+    <h2 id="recTitle">Registrar serviço</h2>
+    <label>Carro<select id="rCar" required></select></label>
+    <label>Serviço<input id="rTipo" list="tipos" required placeholder="Escolha ou digite" maxlength="60"></label>
+    <datalist id="tipos"></datalist>
+    <div class="g2">
+      <label>Data<input id="rData" type="date" required></label>
+      <label>Km no serviço<input id="rKm" type="number" min="0" step="1" inputmode="numeric" required></label>
+      <label>Custo (R$)<input id="rCusto" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label>
+      <label>Oficina / local<input id="rLocal" maxlength="60"></label>
+    </div>
+    <label>Observações<textarea id="rObs" rows="2" maxlength="300" placeholder="Peças, marca do óleo, garantia…"></textarea></label>
+    <div class="g2">
+      <label>Repetir a cada (km)<input id="rIntKm" type="number" min="0" step="500" inputmode="numeric"></label>
+      <label>ou a cada (meses)<input id="rIntM" type="number" min="0" step="1" inputmode="numeric"></label>
+    </div>
+    <p class="hint">Os intervalos são preenchidos com valores comuns; confira no manual do seu carro. Deixe em branco para não gerar lembrete.</p>
+    <div class="dlgacts"><button type="button" class="ghost" data-act="close">Cancelar</button><button class="pri">Salvar</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status"><span id="toastMsg"></span><button data-act="undo">Desfazer</button></div>
+
+<script src="vendor/supabase-2.120.0.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

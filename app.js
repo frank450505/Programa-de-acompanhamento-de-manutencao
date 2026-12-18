@@ -60,26 +60,20 @@ async function del(kind,ids){
 }
 
 /* ---------- Login ---------- */
-const ERR=[[/invalid login credentials/i,'E-mail ou senha incorretos.'],[/email not confirmed/i,'Confirme seu e-mail antes de entrar: abra o link que enviamos.'],[/already registered|already exists/i,'Já existe uma conta com este e-mail. Use “Entrar” ou “Esqueci minha senha”.'],[/password should be|weak password|at least/i,'Senha fraca. Use pelo menos 8 caracteres, misturando letras e números.'],[/rate limit|too many|security purposes/i,'Muitas tentativas. Espere alguns minutos e tente de novo.'],[/invalid.*email|email.*invalid/i,'E-mail inválido.'],[/same.*password|different from the old/i,'A nova senha precisa ser diferente da anterior.'],[/failed to fetch|network/i,'Sem conexão com o servidor. Verifique a internet.']];
+const ERR=[[/invalid login credentials/i,'E-mail ou senha incorretos.'],[/signups? not allowed|signup.*disabled/i,'O cadastro está fechado. Peça acesso ao administrador do sistema.'],[/email not confirmed/i,'Confirme seu e-mail antes de entrar: abra o link que enviamos.'],[/already registered|already exists/i,'Já existe uma conta com este e-mail. Use “Entrar” ou “Esqueci minha senha”.'],[/password should be|weak password|at least/i,'Senha fraca. Use pelo menos 8 caracteres, misturando letras e números.'],[/rate limit|too many|security purposes/i,'Muitas tentativas. Espere alguns minutos e tente de novo.'],[/invalid.*email|email.*invalid/i,'E-mail inválido.'],[/same.*password|different from the old/i,'A nova senha precisa ser diferente da anterior.'],[/failed to fetch|network/i,'Sem conexão com o servidor. Verifique a internet.']];
 const trErr=e=>{const m=String(e?.message||e||'');for(const[r,t]of ERR)if(r.test(m))return t;return 'Algo deu errado: '+m};
 const msg=(t,ok)=>{const m=$('#auMsg');m.textContent=t||'';m.classList.toggle('ok',!!ok)};
 const hide=(id,h)=>{$(id).hidden=h};
 
 function setAuthMode(m){
   authMode=m;msg('');
-  const tabs=m==='in'||m==='up';
-  hide('.tabs',!tabs);
-  $('#tabIn').setAttribute('aria-selected',m==='in');$('#tabUp').setAttribute('aria-selected',m==='up');
-  $('#auT').textContent={in:'Entrar',up:'Criar conta',forgot:'Recuperar senha',recover:'Nova senha'}[m];
-  hide('#auT',tabs);
+  $('#auT').textContent={in:'Entrar',recover:'Nova senha'}[m];
   hide('#lbEmail',m==='recover');
-  hide('#lbPass',m==='forgot');
-  hide('#lbPass2',!(m==='up'||m==='recover'));
-  hide('#pwHint',!(m==='up'||m==='recover'));
+  hide('#lbPass2',m!=='recover');
+  hide('#pwHint',m!=='recover');
   $('#aPass').autocomplete=m==='in'?'current-password':'new-password';
-  $('#auGo').textContent={in:'Entrar',up:'Criar conta',forgot:'Enviar link de recuperação',recover:'Salvar nova senha'}[m];
-  $('#auForgot').textContent=m==='in'?'Esqueci minha senha':'Voltar para entrar';
-  hide('#auForgot',m==='up'||m==='recover');
+  $('#auGo').textContent={in:'Entrar',recover:'Salvar nova senha'}[m];
+  hide('#noAcc',m!=='in');
   $('#aPass').value='';$('#aPass2').value='';
 }
 function showLogin(){
@@ -95,19 +89,13 @@ $('#fAuth').addEventListener('submit',async e=>{
   e.preventDefault();if(!sb)return;
   const email=$('#aEmail').value.trim(),pw=$('#aPass').value,pw2=$('#aPass2').value,go=$('#auGo');
   if(authMode!=='recover'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return msg('Digite um e-mail válido.');
-  if(authMode!=='forgot'&&!pw)return msg('Digite a senha.');
-  if((authMode==='up'||authMode==='recover')){if(pw.length<8)return msg('A senha precisa ter pelo menos 8 caracteres.');if(pw!==pw2)return msg('As senhas não são iguais.')}
+  if(!pw)return msg('Digite a senha.');
+  if(authMode==='recover'){if(pw.length<8)return msg('A senha precisa ter pelo menos 8 caracteres.');if(pw!==pw2)return msg('As senhas não são iguais.')}
   const label=go.textContent;go.disabled=true;go.textContent='Aguarde…';msg('');
   const back=location.origin+location.pathname;
   try{
     if(authMode==='in'){
       const {error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error;
-    }else if(authMode==='up'){
-      const {data,error}=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:back}});if(error)throw error;
-      if(!data.session){setAuthMode('in');$('#aEmail').value=email;msg('Conta criada. Enviamos um link de confirmação para '+email+'. Abra o e-mail, clique no link e depois entre aqui.',true)}
-    }else if(authMode==='forgot'){
-      const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:back});if(error)throw error;
-      msg('Se existir uma conta com '+email+', você vai receber um link para criar uma nova senha.',true);
     }else{
       const {error}=await sb.auth.updateUser({password:pw});if(error)throw error;
       history.replaceState(null,'',back);
@@ -270,9 +258,7 @@ async function sample(){
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act,c=car();
-  if(a==='tab')setAuthMode(b.dataset.v);
-  else if(a==='forgot')setAuthMode(authMode==='in'?'forgot':'in');
-  else if(a==='showpw'){const s=$('#aPass').type==='password';for(const i of ['#aPass','#aPass2'])$(i).type=s?'text':'password';b.textContent=s?'Ocultar':'Mostrar';b.setAttribute('aria-label',s?'Ocultar senha':'Mostrar senha')}
+  if(a==='showpw'){const s=$('#aPass').type==='password';for(const i of ['#aPass','#aPass2'])$(i).type=s?'text':'password';b.textContent=s?'Ocultar':'Mostrar';b.setAttribute('aria-label',s?'Ocultar senha':'Mostrar senha')}
   else if(a==='logout'){b.disabled=true;$('#toast').style.display='none';undoBuf=null;await sb.auth.signOut();b.disabled=false}
   else if(a==='sel'){setSel(b.dataset.id);$('#q').value='';$('#ft').value='';render()}
   else if(a==='newcar')openCar();

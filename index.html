@@ -111,12 +111,9 @@ dialog form{padding:22px;display:grid;gap:14px}
 .me img{width:32px;height:32px;border-radius:50%}
 .me span{font-size:14px;color:#c9ced2}
 .tright{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
-.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:12px;padding:4px;gap:4px}
-.tabs button{border:0;background:transparent;min-height:42px}
-.tabs button[aria-selected=true]{background:var(--bg);box-shadow:0 1px 3px #0002}
 #fAuth{display:grid;gap:14px}
 .pw{display:flex;gap:6px}.pw button{flex:none;padding:0 12px;font-weight:500}
-.msg{margin:0;font-size:15px;color:var(--bad)}.msg:empty{display:none}.msg.ok{color:var(--ok)}
+.lcard .msg{margin:0;font-size:15px;color:var(--bad)}.msg:empty{display:none}.lcard .msg.ok{color:var(--ok)}
 footer{padding:40px 0 60px;color:var(--mut);font-size:14px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack td.tb{padding-inline-start:0}.stack td.tb::before{display:none}.stack tfoot tr{display:block}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
@@ -129,10 +126,6 @@ footer{padding:40px 0 60px;color:var(--mut);font-size:14px}
     <div id="lgCar"></div>
   </div>
   <div class="lcard" id="lgCard">
-    <div class="tabs" role="tablist">
-      <button type="button" role="tab" id="tabIn" data-act="tab" data-v="in" aria-selected="true">Entrar</button>
-      <button type="button" role="tab" id="tabUp" data-act="tab" data-v="up" aria-selected="false">Criar conta</button>
-    </div>
     <form id="fAuth" novalidate>
       <h2 id="auT">Entrar</h2>
       <label id="lbEmail">E-mail<input id="aEmail" type="email" autocomplete="email" required maxlength="120"></label>
@@ -143,7 +136,7 @@ footer{padding:40px 0 60px;color:var(--mut);font-size:14px}
       <p class="hint" id="pwHint" hidden>Mínimo de 8 caracteres.</p>
       <p class="msg" id="auMsg" role="alert"></p>
       <button class="pri" id="auGo">Entrar</button>
-      <button type="button" class="alt" data-act="forgot" id="auForgot">Esqueci minha senha</button>
+      <p id="noAcc">Acesso somente com autorização. Não tem conta ou esqueceu a senha? Fale com o administrador do sistema.</p>
     </form>
   </div>
 </section>

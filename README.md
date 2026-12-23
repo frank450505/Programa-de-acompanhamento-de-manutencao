@@ -16,6 +16,7 @@ Para uso pessoal, os dois são gratuitos.
 | `config.js` | Endereço e chave pública do seu projeto Supabase |
 | `supabase/schema.sql` | Tabelas e regras de acesso do banco |
 | `vendor/supabase-2.120.0.js` | Biblioteca oficial do Supabase (v2.120.0) |
+| `sw.js` | Guarda os arquivos do app no aparelho para abrir sem internet |
 | `manifest.webmanifest`, `icons/` | Nome, cores e ícones do app instalado no celular |
 | `versao-claude/index.html` | Versão anterior, feita para rodar dentro do claude.ai (login pela conta Claude). Não é usada pelo site. |
 
@@ -118,6 +119,17 @@ O site pode ser instalado na tela inicial e abre em tela cheia, como um app. Os 
 - O Firefox não instala sites como app; use o Chrome ou o Edge.
 
 O app mostra esse passo a passo num aviso na parte de baixo da tela. Os ícones ficam em `icons/` e o nome e as cores em `manifest.webmanifest`.
+
+## Usar sem internet
+
+Depois de entrar uma vez com internet, o app abre e funciona sem conexão (instalado ou no navegador):
+
+- Os arquivos do app ficam guardados no aparelho (`sw.js`).
+- Uma cópia dos seus carros e serviços fica salva no aparelho e aparece quando não há internet. Uma faixa avisa "Sem internet" e mostra de quando é a cópia.
+- O que você registrar sem internet entra numa fila e é enviado sozinho quando a conexão volta, na ordem em que foi feito.
+- Se o login expirar enquanto estava sem internet, o app pede para entrar de novo e então envia a fila.
+- **Sair** apaga a cópia e a fila deste aparelho. Com alterações ainda não enviadas, o app não deixa sair sem internet, para não perdê-las.
+- O primeiro acesso em cada aparelho precisa de internet.
 
 ## Testar no computador
 

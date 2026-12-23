@@ -38,32 +38,102 @@ async function fetchAll(table){
     out.push(...data);if(data.length<1000)return out;
   }
 }
-async function load(){
+/* ---------- Sem internet: cópia local e fila de envio ---------- */
+// Cada usuário tem, neste aparelho, uma cópia dos dados e uma fila com o que ainda não foi enviado.
+const LKEY=()=>'manut-cache-'+user.id, QKEY=()=>'manut-queue-'+user.id;
+const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v??d}catch{return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const lsDel=k=>{try{localStorage.removeItem(k)}catch{}};
+let offline=false,flushing=false;
+const isNetErr=e=>!navigator.onLine||/fetch|network|load failed|timed? ?out/i.test(String(e?.message||e||''));
+const queue=()=>user?lsGet(QKEY(),[]):[];
+const saveCache=()=>{if(user)lsSet(LKEY(),{cars:S.cars,recs:S.recs,at:new Date().toISOString()})};
+function enqueue(op){const q=queue();q.push(op);lsSet(QKEY(),q);setOffline(true)}
+function setOffline(v){offline=v;netLine()}
+function netLine(){
+  const e=$('#net');if(!e)return;
+  const n=queue().length;
+  if(!offline&&!n){e.hidden=true;return}
+  const c=user&&lsGet(LKEY(),null);
+  e.hidden=false;
+  e.textContent=offline
+    ?'Sem internet: mostrando os dados salvos neste aparelho'+(c?.at?' (de '+new Date(c.at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+')':'')+'. '+(n?n+' alteraç'+(n>1?'ões serão enviadas':'ão será enviada')+' quando a conexão voltar.':'O que você registrar será enviado quando a conexão voltar.')
+    :'Enviando '+n+' alteraç'+(n>1?'ões':'ão')+' feitas sem internet…';
+}
+// Envia um pedido ao Supabase. Devolve 'ok', 'net' (sem conexão) ou o erro.
+async function send(op){
   try{
-    const [c,r]=await Promise.all([fetchAll('cars'),fetchAll('services')]);
-    S={cars:c.map(fromCar),recs:r.map(fromRec)};
-    $('#foot').textContent='Seus dados ficam salvos na sua conta e só você os vê.';
-  }catch(e){note('Não foi possível carregar seus dados. Verifique a conexão e recarregue a página.')}
+    let error;
+    if(op.t==='put'){
+      const [t,to]=TB[op.k];
+      ({error}=await sb.from(t).upsert(op.rows.map(to)));
+      if(error&&op.k==='cars'&&hasKmAt&&/km_at/.test(error.message||'')){
+        hasKmAt=false;({error}=await sb.from(t).upsert(op.rows.map(to)));
+        if(!error)note('O km foi salvo, mas a data da atualização ainda não: falta rodar no Supabase o SQL que adiciona a coluna km_at (veja o README).');
+      }
+    }else ({error}=await sb.from(TB[op.k][0]).delete().in('id',op.ids));
+    if(!error)return 'ok';
+    return isNetErr(error)?'net':error;
+  }catch(e){return isNetErr(e)?'net':e}
+}
+// Manda a fila, na ordem em que as alterações foram feitas.
+async function flush(){
+  if(!user||flushing)return true;
+  flushing=true;let ok=true,lost=0;
+  try{
+    let q=queue();
+    while(q.length){
+      netLine();
+      const r=await send(q[0]);
+      if(r==='net'){ok=false;break}
+      if(r!=='ok')lost++;
+      q=queue();q.shift();lsSet(QKEY(),q);
+    }
+  }finally{flushing=false}
+  if(lost)note(lost+' alteraç'+(lost>1?'ões feitas':'ão feita')+' sem internet não pôde ser salva no servidor.');
+  setOffline(!ok);
+  return ok;
+}
+async function load(){
+  const online=navigator.onLine&&await flush();
+  if(online){
+    try{
+      const [c,r]=await Promise.all([fetchAll('cars'),fetchAll('services')]);
+      S={cars:c.map(fromCar),recs:r.map(fromRec)};saveCache();setOffline(false);
+      $('#foot').textContent='Seus dados ficam salvos na sua conta e só você os vê.';
+      render();return;
+    }catch(e){if(!isNetErr(e)){note('Não foi possível carregar seus dados. Recarregue a página.');render();return}}
+  }
+  const c=lsGet(LKEY(),null);
+  if(c){S={cars:c.cars||[],recs:c.recs||[]};setOffline(true)}
+  else{setOffline(true);note('Sem internet e sem dados salvos neste aparelho. Conecte-se uma vez para usar o app sem internet.')}
   render();
 }
 async function syncFail(){note('Não foi possível salvar a última alteração. A lista foi recarregada do servidor.');await load()}
-// Atualiza a tela na hora e salva em seguida.
+// Atualiza a tela na hora, guarda a cópia local e envia (ou põe na fila, se estiver sem internet).
+async function commit(op){
+  saveCache();render();
+  if(offline||queue().length){enqueue(op);if(navigator.onLine)flush();return}
+  const r=await send(op);
+  if(r==='net')enqueue(op);
+  else if(r!=='ok')await syncFail();
+}
 async function put(kind,list){
   for(const o of list){const a=S[kind],i=a.findIndex(x=>x.id===o.id);if(i>=0)a[i]=o;else a.push(o)}
-  render();
-  const [t,to]=TB[kind];
-  let {error}=await sb.from(t).upsert(list.map(to));
-  if(error&&kind==='cars'&&hasKmAt&&/km_at/.test(error.message||'')){
-    hasKmAt=false;({error}=await sb.from(t).upsert(list.map(to)));
-    if(!error)note('O km foi salvo, mas a data da atualização ainda não: falta rodar no Supabase o SQL que adiciona a coluna km_at (veja o README).');
-  }
-  if(error)await syncFail();
+  await commit({t:'put',k:kind,rows:list});
 }
 async function del(kind,ids){
-  S[kind]=S[kind].filter(x=>!ids.includes(x.id));render();
-  const {error}=await sb.from(TB[kind][0]).delete().in('id',ids);
-  if(error)await syncFail();
+  S[kind]=S[kind].filter(x=>!ids.includes(x.id));
+  await commit({t:'del',k:kind,ids});
 }
+addEventListener('online',async()=>{
+  if(!user)return;
+  const {data}=await sb.auth.getSession(); // renova o login, se preciso
+  if(!data.session){cur=null;showLogin();return}
+  await load();
+});
+addEventListener('offline',()=>{if(user)setOffline(true)});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ---------- Login ---------- */
 const ERR=[[/invalid login credentials/i,'E-mail ou senha incorretos.'],[/signups? not allowed|signup.*disabled/i,'O cadastro está fechado. Peça acesso ao administrador do sistema.'],[/email not confirmed/i,'Confirme seu e-mail antes de entrar: abra o link que enviamos.'],[/already registered|already exists/i,'Já existe uma conta com este e-mail. Use “Entrar” ou “Esqueci minha senha”.'],[/password should be|weak password|at least/i,'Senha fraca. Use pelo menos 8 caracteres, misturando letras e números.'],[/rate limit|too many|security purposes/i,'Muitas tentativas. Espere alguns minutos e tente de novo.'],[/invalid.*email|email.*invalid/i,'E-mail inválido.'],[/same.*password|different from the old/i,'A nova senha precisa ser diferente da anterior.'],[/failed to fetch|network/i,'Sem conexão com o servidor. Verifique a internet.']];
@@ -117,15 +187,21 @@ function enter(){
   S={cars:[],recs:[]};note('');
   $('#hero').innerHTML='<p style="color:#b7bec4">Carregando seus dados…</p>';$('#main').hidden=true;$('#cars').innerHTML='';
   const e=$('#me');e.innerHTML='<span></span><button data-act="logout">Sair</button>';e.querySelector('span').textContent=user.email||'';
+  lsSet('manut-last-user',{id:user.id,email:user.email});
   load();
 }
+let cur=null;
 if(sb){
-  let cur=null;
   sb.auth.onAuthStateChange((ev,session)=>{
     setTimeout(()=>{ // fora do callback, como recomenda o Supabase
       if(ev==='PASSWORD_RECOVERY'){user=session?.user||null;setAuthMode('recover');showLogin();return}
       const u=session?.user||null;
       if(u&&u.id!==cur){cur=u.id;user=u;if(authMode!=='recover')enter()}
+      else if(!u&&!navigator.onLine&&!cur&&lsGet('manut-last-user',null)){
+        // Sem internet o login não pode ser renovado: abre com a cópia salva neste aparelho.
+        user=lsGet('manut-last-user',null);cur=user.id;enter();
+      }
+      else if(!u&&ev!=='INITIAL_SESSION'&&!navigator.onLine&&user){}
       else if(!u){cur=null;user=null;S={cars:[],recs:[]};if(authMode==='recover')setAuthMode('in');showLogin()}
     },0);
   });
@@ -275,7 +351,12 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act,c=car();
   if(a==='showpw'){const s=$('#aPass').type==='password';for(const i of ['#aPass','#aPass2'])$(i).type=s?'text':'password';b.textContent=s?'Ocultar':'Mostrar';b.setAttribute('aria-label',s?'Ocultar senha':'Mostrar senha')}
-  else if(a==='logout'){b.disabled=true;$('#toast').style.display='none';undoBuf=null;await sb.auth.signOut();b.disabled=false}
+  else if(a==='logout'){
+    if(queue().length&&!(await flush())){note('Há alterações feitas sem internet que ainda não foram enviadas. Conecte-se à internet antes de sair, para não perdê-las.');return}
+    b.disabled=true;$('#toast').style.display='none';undoBuf=null;
+    lsDel(LKEY());lsDel(QKEY());lsDel('manut-last-user');
+    await sb.auth.signOut();b.disabled=false;
+  }
   else if(a==='sel'){setSel(b.dataset.id);$('#q').value='';$('#ft').value='';render()}
   else if(a==='newcar')openCar();
   else if(a==='editcar')openCar(c);

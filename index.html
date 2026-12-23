@@ -58,6 +58,7 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
 .odo form{display:flex;gap:8px}
 .odo input{width:150px;background:#2b3237;border-color:#3b444a;color:#fff}
 .car{width:100%;max-height:190px;display:block}
+.net{margin:0 0 16px;padding:8px 12px;border-radius:10px;background:#3a2f1c;color:#ffd08a;font-size:14px}
 .kmat{margin:8px 0 0;font-size:14px;color:#b7bec4}.kmat.old{color:#ffb36b;font-weight:600}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}
 .stats div{border-top:2px solid #3b444a;padding-top:8px}
@@ -161,6 +162,7 @@ footer{padding:40px 0 calc(60px + env(safe-area-inset-bottom));color:var(--mut);
     <h1>Manutenção do carro</h1>
     <div class="tright"><nav class="chips" id="cars" aria-label="Carros"></nav><div class="me" id="me"></div></div>
   </div>
+  <div class="wrap"><p class="net" id="net" role="status" hidden></p></div>
   <div class="wrap" id="hero"><p style="color:#b7bec4">Carregando seus dados…</p></div>
 </header>
 

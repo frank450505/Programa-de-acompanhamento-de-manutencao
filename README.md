@@ -16,6 +16,7 @@ Para uso pessoal, os dois são gratuitos.
 | `config.js` | Endereço e chave pública do seu projeto Supabase |
 | `supabase/schema.sql` | Tabelas e regras de acesso do banco |
 | `vendor/supabase-2.120.0.js` | Biblioteca oficial do Supabase (v2.120.0) |
+| `manifest.webmanifest`, `icons/` | Nome, cores e ícones do app instalado no celular |
 | `versao-claude/index.html` | Versão anterior, feita para rodar dentro do claude.ai (login pela conta Claude). Não é usada pelo site. |
 
 ## Passo a passo
@@ -104,6 +105,15 @@ Rodar o `schema.sql` inteiro de novo também funciona: ele não apaga dados.
 - **Entrar**: e-mail e senha. A sessão fica salva no navegador até a pessoa clicar em **Sair**.
 - **Esqueci minha senha**: a pessoa fala com o administrador, que troca a senha (veja acima).
 - As senhas nunca passam pelo app de forma legível: o Supabase as guarda criptografadas.
+
+## Instalar no celular (como app)
+
+O site pode ser instalado na tela inicial e abre em tela cheia, como um app. Os dados e o login são os mesmos do site, e as atualizações chegam sozinhas.
+
+- **iPhone / iPad:** abra o site no **Safari**, toque em **Compartilhar** (quadrado com seta para cima) e depois em **Adicionar à Tela de Início**.
+- **Android:** abra no **Chrome**, toque no botão **Instalar** que aparece no aviso do app ou, no menu **⋮**, em **Instalar app** (ou **Adicionar à tela inicial**).
+
+O app mostra esse passo a passo num aviso na parte de baixo da tela. Os ícones ficam em `icons/` e o nome e as cores em `manifest.webmanifest`.
 
 ## Testar no computador
 

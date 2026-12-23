@@ -1,0 +1,17 @@
+{
+  "name": "Manutenção do carro",
+  "short_name": "Manutenção",
+  "description": "Controle de revisões, troca de óleo, pneus e freios do seu carro.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1d2226",
+  "theme_color": "#1d2226",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -69,7 +69,7 @@ async function del(kind,ids){
 const ERR=[[/invalid login credentials/i,'E-mail ou senha incorretos.'],[/signups? not allowed|signup.*disabled/i,'O cadastro está fechado. Peça acesso ao administrador do sistema.'],[/email not confirmed/i,'Confirme seu e-mail antes de entrar: abra o link que enviamos.'],[/already registered|already exists/i,'Já existe uma conta com este e-mail. Use “Entrar” ou “Esqueci minha senha”.'],[/password should be|weak password|at least/i,'Senha fraca. Use pelo menos 8 caracteres, misturando letras e números.'],[/rate limit|too many|security purposes/i,'Muitas tentativas. Espere alguns minutos e tente de novo.'],[/invalid.*email|email.*invalid/i,'E-mail inválido.'],[/same.*password|different from the old/i,'A nova senha precisa ser diferente da anterior.'],[/failed to fetch|network/i,'Sem conexão com o servidor. Verifique a internet.']];
 const trErr=e=>{const m=String(e?.message||e||'');for(const[r,t]of ERR)if(r.test(m))return t;return 'Algo deu errado: '+m};
 const msg=(t,ok)=>{const m=$('#auMsg');m.textContent=t||'';m.classList.toggle('ok',!!ok)};
-const hide=(id,h)=>{$(id).hidden=h};
+const hide=(id,h)=>{const e=$(id);if(e)e.hidden=h};
 
 function setAuthMode(m){
   authMode=m;msg('');
@@ -303,6 +303,33 @@ document.addEventListener('click',async e=>{
     try{await navigator.clipboard.writeText(txt);b.textContent='Copiado!'}catch{b.textContent='Não foi possível copiar'}
     setTimeout(()=>b.textContent='Copiar CSV',2000);
   }
+});
+
+/* ---------- Instalar como app (tela inicial) ---------- */
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const SHARE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+const IK='manut-inst-x';
+let installEv=null;
+const dismissed=()=>{try{return Date.now()-(+localStorage.getItem(IK)||0)<14*864e5}catch{return false}};
+function showInst(force){
+  if(standalone||(!force&&dismissed()))return;
+  if(isIOS){$('#instTxt').innerHTML='Instale no '+(/ipad/i.test(navigator.userAgent)||navigator.platform==='MacIntel'?'iPad':'iPhone')+': toque em '+SHARE+' <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.';hide('#instGo',true)}
+  else if(installEv){$('#instTxt').textContent='Instale o app no seu aparelho para abrir direto da tela inicial.';hide('#instGo',false)}
+  else if(force){$('#instTxt').innerHTML='No menu do navegador (⋮), escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.';hide('#instGo',true)}
+  else return;
+  hide('#inst',false);
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;hide('#instLink',false);showInst()});
+addEventListener('appinstalled',()=>{hide('#inst',true);hide('#instLink',true)});
+if(!standalone&&(isIOS||matchMedia('(pointer:coarse)').matches))hide('#instLink',false);
+if(isIOS)setTimeout(()=>showInst(),1500);
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act;
+  if(a==='instshow')showInst(true);
+  else if(a==='instx'){try{localStorage.setItem(IK,String(Date.now()))}catch{}hide('#inst',true)}
+  else if(a==='instgo'&&installEv){hide('#inst',true);installEv.prompt();try{await installEv.userChoice}catch{}installEv=null}
 });
 
 if(sb)setAuthMode('in');

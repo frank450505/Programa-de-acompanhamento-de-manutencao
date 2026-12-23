@@ -307,6 +307,7 @@ document.addEventListener('click',async e=>{
 
 /* ---------- Instalar como app (tela inicial) ---------- */
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isMacSafari=!isIOS&&/Macintosh/.test(navigator.userAgent)&&/Safari\//.test(navigator.userAgent)&&!/Chrome|Chromium|CriOS|Edg|OPR|Firefox/.test(navigator.userAgent);
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const SHARE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
 const IK='manut-inst-x';
@@ -315,15 +316,16 @@ const dismissed=()=>{try{return Date.now()-(+localStorage.getItem(IK)||0)<14*864
 function showInst(force){
   if(standalone||(!force&&dismissed()))return;
   if(isIOS){$('#instTxt').innerHTML='Instale no '+(/ipad/i.test(navigator.userAgent)||navigator.platform==='MacIntel'?'iPad':'iPhone')+': toque em '+SHARE+' <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.';hide('#instGo',true)}
-  else if(installEv){$('#instTxt').textContent='Instale o app no seu aparelho para abrir direto da tela inicial.';hide('#instGo',false)}
-  else if(force){$('#instTxt').innerHTML='No menu do navegador (⋮), escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.';hide('#instGo',true)}
+  else if(isMacSafari){$('#instTxt').innerHTML='Instale no Mac: no Safari, abra o menu <b>Arquivo</b> e escolha <b>Adicionar ao Dock</b>.';hide('#instGo',true)}
+  else if(installEv){$('#instTxt').textContent=matchMedia('(pointer:coarse)').matches?'Instale o app no seu aparelho para abrir direto da tela inicial.':'Instale o app no computador para abrir numa janela própria, sem o navegador.';hide('#instGo',false)}
+  else if(force){$('#instTxt').innerHTML=matchMedia('(pointer:coarse)').matches?'No menu do navegador (⋮), escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.':'Use o Chrome ou o Edge: clique no ícone de instalar na barra de endereço ou, no menu (⋮), em <b>Instalar app</b>.';hide('#instGo',true)}
   else return;
   hide('#inst',false);
 }
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;hide('#instLink',false);showInst()});
 addEventListener('appinstalled',()=>{hide('#inst',true);hide('#instLink',true)});
-if(!standalone&&(isIOS||matchMedia('(pointer:coarse)').matches))hide('#instLink',false);
-if(isIOS)setTimeout(()=>showInst(),1500);
+if(!standalone&&(isIOS||isMacSafari||matchMedia('(pointer:coarse)').matches))hide('#instLink',false);
+if(isIOS||isMacSafari)setTimeout(()=>showInst(),1500);
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act;

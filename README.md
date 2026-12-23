@@ -106,12 +106,16 @@ Rodar o `schema.sql` inteiro de novo também funciona: ele não apaga dados.
 - **Esqueci minha senha**: a pessoa fala com o administrador, que troca a senha (veja acima).
 - As senhas nunca passam pelo app de forma legível: o Supabase as guarda criptografadas.
 
-## Instalar no celular (como app)
+## Instalar no celular ou no computador (como app)
 
 O site pode ser instalado na tela inicial e abre em tela cheia, como um app. Os dados e o login são os mesmos do site, e as atualizações chegam sozinhas.
 
 - **iPhone / iPad:** abra o site no **Safari**, toque em **Compartilhar** (quadrado com seta para cima) e depois em **Adicionar à Tela de Início**.
 - **Android:** abra no **Chrome**, toque no botão **Instalar** que aparece no aviso do app ou, no menu **⋮**, em **Instalar app** (ou **Adicionar à tela inicial**).
+
+- **Computador (Windows, Mac ou Linux), no Chrome ou no Edge:** clique no ícone de **instalar** no fim da barra de endereço (um monitor com uma seta) ou, no menu **⋮**, em **Transmitir, salvar e compartilhar > Instalar página como app** (Chrome) ou **Aplicativos > Instalar este site como um aplicativo** (Edge). O app abre numa janela própria e ganha atalho no menu Iniciar ou na pasta Aplicativos.
+- **Mac, no Safari:** menu **Arquivo > Adicionar ao Dock**.
+- O Firefox não instala sites como app; use o Chrome ou o Edge.
 
 O app mostra esse passo a passo num aviso na parte de baixo da tela. Os ícones ficam em `icons/` e o nome e as cores em `manifest.webmanifest`.
 

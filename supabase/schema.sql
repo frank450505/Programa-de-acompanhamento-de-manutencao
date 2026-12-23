@@ -8,8 +8,12 @@ create table if not exists public.cars (
   nome        text not null check (char_length(nome) between 1 and 60),
   placa       text check (char_length(placa) <= 10),
   km          integer not null default 0 check (km >= 0),
+  km_at       timestamptz,
   created_at  timestamptz not null default now()
 );
+
+-- Data da última atualização do km (para bancos criados antes desta coluna existir).
+alter table public.cars add column if not exists km_at timestamptz;
 
 create table if not exists public.services (
   id          text primary key,

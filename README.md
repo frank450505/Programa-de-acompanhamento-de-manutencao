@@ -86,6 +86,18 @@ where email = lower('email@da.pessoa');
 
 Depois apague essa consulta do histórico do SQL Editor, porque a senha fica salva nela.
 
+## Atualizações do banco
+
+Se você criou as tabelas antes de uma atualização do app, rode no **SQL Editor** o comando da atualização:
+
+- **Data da última atualização do km** (dezembro de 2026):
+
+```sql
+alter table public.cars add column if not exists km_at timestamptz;
+```
+
+Rodar o `schema.sql` inteiro de novo também funciona: ele não apaga dados.
+
 ## Como funciona o login
 
 - **Contas**: só o administrador cria, no painel do Supabase (passo 7).

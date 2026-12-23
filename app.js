@@ -22,8 +22,10 @@ const cfg=window.APP_CONFIG||{};
 const configured=window.supabase&&cfg.supabaseUrl&&!/SEU-PROJETO/.test(cfg.supabaseUrl)&&cfg.supabaseAnonKey&&!/COLE_AQUI/.test(cfg.supabaseAnonKey);
 const sb=configured?window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey):null;
 
-const fromCar=r=>({id:r.id,nome:r.nome,placa:r.placa||'',km:r.km||0});
-const toCar=c=>({id:c.id,nome:c.nome,placa:c.placa||null,km:c.km||0});
+let hasKmAt=true; // falso enquanto a coluna km_at não existir no banco
+const fromCar=r=>({id:r.id,nome:r.nome,placa:r.placa||'',km:r.km||0,kmAt:r.km_at||null});
+const toCar=c=>({id:c.id,nome:c.nome,placa:c.placa||null,km:c.km||0,...(hasKmAt?{km_at:c.kmAt||null}:{})});
+const withKm=(c,k)=>({...c,km:k,kmAt:new Date().toISOString()});
 const fromRec=r=>({id:r.id,carId:r.car_id,tipo:r.tipo,data:r.data,km:r.km||0,custo:r.custo==null?'':+r.custo,local:r.local||'',obs:r.obs||'',intKm:r.int_km||0,intM:r.int_m||0});
 const toRec=r=>({id:r.id,car_id:r.carId,tipo:r.tipo,data:r.data,km:r.km||0,custo:r.custo===''||r.custo==null?null:+r.custo,local:r.local||null,obs:r.obs||null,int_km:r.intKm||0,int_m:r.intM||0});
 const TB={cars:['cars',toCar,fromCar],recs:['services',toRec,fromRec]};
@@ -50,7 +52,11 @@ async function put(kind,list){
   for(const o of list){const a=S[kind],i=a.findIndex(x=>x.id===o.id);if(i>=0)a[i]=o;else a.push(o)}
   render();
   const [t,to]=TB[kind];
-  const {error}=await sb.from(t).upsert(list.map(to));
+  let {error}=await sb.from(t).upsert(list.map(to));
+  if(error&&kind==='cars'&&hasKmAt&&/km_at/.test(error.message||'')){
+    hasKmAt=false;({error}=await sb.from(t).upsert(list.map(to)));
+    if(!error)note('O km foi salvo, mas a data da atualização ainda não: falta rodar no Supabase o SQL que adiciona a coluna km_at (veja o README).');
+  }
   if(error)await syncFail();
 }
 async function del(kind,ids){
@@ -144,6 +150,14 @@ function dueList(c){
 
 const CARSVG='<svg class="car" viewBox="0 0 340 140" role="img" aria-label="Ilustração de carro"><rect x="0" y="122" width="340" height="4" rx="2" fill="#3b444a"/><rect x="30" y="123" width="40" height="2" fill="#f2f2ef"/><rect x="150" y="123" width="40" height="2" fill="#f2f2ef"/><rect x="270" y="123" width="40" height="2" fill="#f2f2ef"/><path d="M22 98V76q2-12 20-15l62-8 38-28q8-6 20-6h62q14 0 22 8l32 30 22 5q16 4 16 18v18z" fill="var(--acc)"/><path d="M150 30l-26 23h66V30zM200 30v23h66l-24-23z" fill="#cfe3ee"/><rect x="292" y="70" width="12" height="7" rx="3" fill="#ffe7a1"/><rect x="24" y="74" width="10" height="7" rx="3" fill="#8f1d10"/><circle cx="86" cy="100" r="23" fill="#121416"/><circle cx="86" cy="100" r="10" fill="#c3c8cc"/><circle cx="262" cy="100" r="23" fill="#121416"/><circle cx="262" cy="100" r="10" fill="#c3c8cc"/></svg>';
 
+function kmAtLine(c){
+  if(!c.kmAt)return '<p class="kmat">Data da última atualização do km não registrada.</p>';
+  const d=new Date(c.kmAt);if(isNaN(d))return '';
+  const dias=Math.round((pd(today())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+  const quando=dias<=0?'hoje':dias===1?'ontem':'há '+tempo(dias);
+  const velho=dias>30;
+  return '<p class="kmat'+(velho?' old':'')+'">Km atualizado em '+d.toLocaleDateString('pt-BR')+' ('+quando+')'+(velho?'. Atualize para os lembretes ficarem certos.':'')+'</p>';
+}
 function render(){
   const c=car();
   $('#cars').innerHTML=S.cars.map(x=>'<button data-act="sel" data-id="'+esc(x.id)+'" aria-pressed="'+(c&&x.id===c.id)+'">'+esc(x.nome)+'</button>').join('')+'<button data-act="newcar">+ Carro</button>';
@@ -159,7 +173,7 @@ function render(){
   const pl=String(c.placa||'').toUpperCase();
   $('#hero').innerHTML='<div class="hero"><div>'+(pl?'<span class="plate"><i>BRASIL</i><b>'+esc(pl)+'</b></span>':'')+
     '<div class="carname big">'+esc(c.nome)+'</div>'+
-    '<div class="odo"><div class="big">'+num(c.km)+' <small>km</small></div><form id="fKm"><input id="kmNow" type="number" min="0" step="1" inputmode="numeric" aria-label="Nova quilometragem" placeholder="Novo km"><button>Atualizar km</button></form></div>'+
+    '<div class="odo"><div class="big">'+num(c.km)+' <small>km</small></div><form id="fKm"><input id="kmNow" type="number" min="0" step="1" inputmode="numeric" aria-label="Nova quilometragem" placeholder="Novo km"><button>Atualizar km</button></form></div>'+kmAtLine(c)+
     '<div class="acts"><button class="pri" data-act="newrec">+ Registrar serviço</button><button data-act="editcar">Editar carro</button><button data-act="delcar">Excluir carro</button></div></div>'+
     '<div>'+CARSVG+'<div class="stats"><div><span>Gasto total</span><b>'+brl(tot)+'</b></div><div><span>Gasto em '+ano+'</span><b>'+brl(totA)+'</b></div><div><span>Último serviço</span><b>'+(ult?fd(ult.data):'—')+'</b></div></div></div></div>';
 
@@ -212,7 +226,9 @@ $('#rTipo').addEventListener('change',fillInt);
 
 $('#fCar').addEventListener('submit',e=>{
   e.preventDefault();
-  const o={...(editCar||{id:nid()}),nome:$('#cNome').value.trim(),placa:$('#cPlaca').value.trim().toUpperCase(),km:Math.max(0,Math.round(+$('#cKm').value||0))};
+  const k=Math.max(0,Math.round(+$('#cKm').value||0));
+  let o={...(editCar||{id:nid()}),nome:$('#cNome').value.trim(),placa:$('#cPlaca').value.trim().toUpperCase()};
+  o=!editCar||editCar.km!==k?withKm(o,k):o;
   setSel(o.id);$('#dlgCar').close();put('cars',[o]);
 });
 $('#fRec').addEventListener('submit',async e=>{
@@ -221,7 +237,7 @@ $('#fRec').addEventListener('submit',async e=>{
   $('#dlgRec').close();
   const c=S.cars.find(x=>x.id===o.carId);
   await put('recs',[o]);
-  if(c&&o.km>(+c.km||0))put('cars',[{...c,km:o.km}]);
+  if(c&&o.km>(+c.km||0))put('cars',[withKm(c,o.km)]);
 });
 document.addEventListener('submit',e=>{
   if(e.target.id!=='fKm')return;e.preventDefault();
@@ -229,7 +245,7 @@ document.addEventListener('submit',e=>{
   const c=car(),k=Math.max(0,Math.round(+v));
   if(k<(+c.km||0)&&!e.target.dataset.ok){e.target.dataset.ok=1;$('#kmNow').setCustomValidity('Menor que o km atual. Clique de novo para confirmar.');$('#kmNow').reportValidity();return}
   $('#kmNow').setCustomValidity('');
-  put('cars',[{...c,km:k}]);
+  put('cars',[withKm(c,k)]);
 });
 document.addEventListener('input',e=>{if(e.target.id==='q')renderHist();if(e.target.id==='kmNow'){e.target.setCustomValidity('');delete e.target.form.dataset.ok}});
 $('#ft').addEventListener('change',renderHist);
@@ -247,7 +263,7 @@ function arm(b,label){
 
 async function sample(){
   const id=nid(),y=new Date().getFullYear(),d=(dy,m,dd)=>(y-dy)+'-'+pad(m)+'-'+pad(dd);
-  const c={id,nome:'Carro de exemplo',placa:'ABC1D23',km:84500};
+  const c=withKm({id,nome:'Carro de exemplo',placa:'ABC1D23'},84500);
   const L=[["Troca de óleo e filtro",d(1,1,12),66200,289.9,"Auto Center Silva","Óleo 5W30 sintético"],["Alinhamento e balanceamento",d(1,3,2),68900,140,"Pneus Rota",""],["Pastilhas de freio",d(1,6,20),72400,420,"Auto Center Silva","Dianteiras"],["Troca de óleo e filtro",d(1,8,5),75600,299.9,"Auto Center Silva",""],["Revisão geral",d(1,8,5),75600,650,"Concessionária","Revisão dos 75 mil"],["Bateria",d(2,11,10),58000,560,"Baterias Já","60Ah, garantia 18 meses"],["Troca de óleo e filtro",d(0,5,3),83100,309.9,"Auto Center Silva",""],["Filtro de cabine (ar-condicionado)",d(0,5,3),83100,85,"Auto Center Silva",""],["Correia dentada",d(3,4,18),26000,980,"Mecânica do Zé","Kit completo com tensor"]];
   setSel(id);
   await put('cars',[c]);

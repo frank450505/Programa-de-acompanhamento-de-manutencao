@@ -59,6 +59,35 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
 .odo input{width:150px;background:#2b3237;border-color:#3b444a;color:#fff}
 .car{width:100%;max-height:190px;display:block}
 .net{margin:0 0 16px;padding:8px 12px;border-radius:10px;background:#3a2f1c;color:#ffd08a;font-size:14px}
+.chips button.due-chip{background:#d4322c;border-color:#d4322c;color:#fff}
+.chips button.due-chip.soon{background:#d98a00;border-color:#d98a00}
+.chips button.due-chip[aria-pressed=true]{box-shadow:0 0 0 3px #1d2226,0 0 0 5px #fff}
+.chips button.due-chip span{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:#fff;color:#d4322c;font-size:13px;margin-left:6px;padding:0 6px}
+.chips button.due-chip.soon span{color:#8a5800}
+#ovw section{padding-top:32px}
+.ov-head{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.ov-head p{margin:4px 0 0;color:var(--mut)}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 3px #0002}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.sum div{background:var(--card);border-radius:14px;padding:14px 16px}
+.sum span{display:block;font-size:14px;color:var(--mut)}
+.sum b{font:700 clamp(28px,5vw,40px)/1.1 "Barlow Condensed",sans-serif}
+.sum .r b{color:var(--bad)}.sum .y b{color:var(--warn)}
+.ovcar{border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:16px}
+.ovcar header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--card);padding:12px 16px}
+.ovcar header .l{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ovcar h3{font-size:26px}
+.ovcar .plate{font-size:16px;min-width:110px}.ovcar .plate i{font-size:8px}
+.ovcar .km{color:var(--mut);font-size:14px}
+.ovrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.ovrow .tag{justify-self:start}
+.ovrow b{display:block}.ovrow small{color:var(--mut);font-size:14px}
+.ovrow .st2{color:var(--bad);font-weight:700}.ovrow .st1{color:var(--warn);font-weight:700}
+.okcar{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:15px;padding:10px 4px}
+.okcar i{width:10px;height:10px;border-radius:5px;background:var(--ok);display:inline-block;flex:none}
+@media(max-width:600px){.ovrow{grid-template-columns:minmax(0,1fr) auto}.ovrow .tag{grid-column:1/-1}.sum{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .kmat{margin:8px 0 0;font-size:14px;color:#b7bec4}.kmat.old{color:#ffb36b;font-weight:600}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}
 .stats div{border-top:2px solid #3b444a;padding-top:8px}
@@ -187,6 +216,7 @@ footer{padding:40px 0 calc(60px + env(safe-area-inset-bottom));color:var(--mut);
     <div id="hist"></div>
   </section>
 </main>
+<main class="wrap" id="ovw" hidden></main>
 
 <footer class="wrap" id="foot"></footer>
 </div>

@@ -13,6 +13,7 @@ const addM=(s,m)=>{const d=pd(s);d.setMonth(d.getMonth()+m);return d};
 const nid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10));
 const tempo=d=>{const a=Math.abs(d);return a>=60?Math.round(a/30.4)+' meses':a===1?'1 dia':a+' dias'};
 
+let view=null,dueMode=(()=>{try{return localStorage.getItem('manut-due-mode')||'all'}catch{return 'all'}})();
 let S={cars:[],recs:[]},sel=null,user=null,undoBuf=null,toastT,authMode='in';
 try{sel=localStorage.getItem('manut-sel')}catch{}
 const setSel=id=>{sel=id;try{localStorage.setItem('manut-sel',id)}catch{}};
@@ -184,7 +185,7 @@ $('#fAuth').addEventListener('submit',async e=>{
 function enter(){
   if(!user||authMode==='recover')return;
   $('#login').hidden=true;$('#app').hidden=false;scrollTo(0,0);
-  S={cars:[],recs:[]};note('');
+  S={cars:[],recs:[]};note('');view=null;
   $('#hero').innerHTML='<p style="color:#b7bec4">Carregando seus dados…</p>';$('#main').hidden=true;$('#cars').innerHTML='';
   const e=$('#me');e.innerHTML='<span></span><button data-act="logout">Sair</button>';e.querySelector('span').textContent=user.email||'';
   lsSet('manut-last-user',{id:user.id,email:user.email});
@@ -234,9 +235,42 @@ function kmAtLine(c){
   const velho=dias>30;
   return '<p class="kmat'+(velho?' old':'')+'">Km atualizado em '+d.toLocaleDateString('pt-BR')+' ('+quando+')'+(velho?'. Atualize para os lembretes ficarem certos.':'')+'</p>';
 }
+/* ---------- Serviços vencidos (todos os carros) ---------- */
+function allDue(){
+  return S.cars.map(c=>({c,items:dueList(c).filter(d=>d.st>0)}));
+}
+function kmAge(c){
+  if(!c.kmAt)return '';
+  const d=new Date(c.kmAt);if(isNaN(d))return '';
+  const dias=Math.round((pd(today())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+  return ' · atualizado '+(dias<=0?'hoje':dias===1?'ontem':'há '+tempo(dias));
+}
+function renderDue(all){
+  const lbl=['','Em breve','Atrasado'];
+  const shown=all.map(x=>({c:x.c,items:x.items.filter(d=>dueMode==='all'||d.st===2)})).filter(x=>x.items.length)
+    .sort((a,b)=>Math.max(...b.items.map(d=>d.st*10+d.pct))-Math.max(...a.items.map(d=>d.st*10+d.pct)));
+  const over=all.reduce((n,x)=>n+x.items.filter(d=>d.st===2).length,0),soon=all.reduce((n,x)=>n+x.items.filter(d=>d.st===1).length,0);
+  const ok=S.cars.filter(c=>!shown.some(x=>x.c.id===c.id));
+  $('#ovw').innerHTML='<section aria-labelledby="hOv"><div class="ov-head"><div><h2 id="hOv">Serviços vencidos</h2><p>Todos os seus carros num só lugar, do mais atrasado para o menos.</p></div>'+
+    '<div class="seg" role="group" aria-label="Mostrar"><button data-act="duemode" data-v="all" aria-pressed="'+(dueMode==='all')+'">Vencidos e em breve</button><button data-act="duemode" data-v="over" aria-pressed="'+(dueMode==='over')+'">Só vencidos</button></div></div>'+
+    '<div class="sum"><div class="r"><span>Serviços vencidos</span><b>'+over+'</b></div><div class="y"><span>Vencem em breve</span><b>'+soon+'</b></div><div><span>Carros com pendência</span><b>'+shown.length+' de '+S.cars.length+'</b></div></div>'+
+    (shown.length?shown.map(({c,items})=>{
+      const pl=String(c.placa||'').toUpperCase();
+      return '<article class="ovcar"><header><div class="l">'+(pl?'<span class="plate"><i>BRASIL</i><b>'+esc(pl)+'</b></span>':'')+'<div><h3>'+esc(c.nome)+'</h3><span class="km">'+kmf(c.km)+kmAge(c)+'</span></div></div><button data-act="opencar" data-id="'+esc(c.id)+'">Abrir carro</button></header>'+
+        items.map(d=>'<div class="ovrow s'+d.st+'"><span class="tag">'+lbl[d.st]+'</span><div><b>'+esc(d.r.tipo)+'</b><span class="st'+d.st+'">'+esc(d.txt)+'</span><br><small>Último: '+fd(d.r.data)+' a '+kmf(d.r.km)+'</small></div><button data-act="duerec" data-id="'+esc(c.id)+'" data-tipo="'+esc(d.r.tipo)+'">Registrar</button></div>').join('')+'</article>';
+    }).join(''):'<p class="empty">'+(dueMode==='over'&&soon?'Nenhum serviço vencido. Há '+soon+' vencendo em breve: escolha “Vencidos e em breve” para ver.':'Nenhum serviço vencido ou vencendo. Tudo em dia!')+'</p>')+
+    (ok.length&&shown.length?'<p class="okcar"><i></i> '+ok.map(c=>esc(c.nome)).join(', ')+(ok.length>1?' estão em dia.':' está em dia.')+'</p>':'')+'</section>';
+}
+
 function render(){
-  const c=car();
-  $('#cars').innerHTML=S.cars.map(x=>'<button data-act="sel" data-id="'+esc(x.id)+'" aria-pressed="'+(c&&x.id===c.id)+'">'+esc(x.nome)+'</button>').join('')+'<button data-act="newcar">+ Carro</button>';
+  const all=allDue(),over=all.reduce((n,x)=>n+x.items.filter(d=>d.st===2).length,0),pend=all.reduce((n,x)=>n+x.items.length,0);
+  if(view===null&&S.cars.length)view=over?'due':'car';
+  if(view==='due'&&!S.cars.length)view='car';
+  const c=car(),dueOn=view==='due';
+  $('#cars').innerHTML=(pend||dueOn?'<button class="due-chip'+(over?'':' soon')+'" data-act="showdue" aria-pressed="'+dueOn+'">Vencidos'+(pend?' <span>'+(over||pend)+'</span>':'')+'</button>':'')+
+    S.cars.map(x=>'<button data-act="sel" data-id="'+esc(x.id)+'" aria-pressed="'+(!dueOn&&c&&x.id===c.id)+'">'+esc(x.nome)+'</button>').join('')+'<button data-act="newcar">+ Carro</button>';
+  $('#ovw').hidden=!dueOn;
+  if(dueOn){$('#main').hidden=true;$('#hero').innerHTML='';renderDue(all);return}
   if(!c){
     $('#main').hidden=true;
     $('#hero').innerHTML='<div class="hero"><div class="welcome"><div class="carname big">Comece pelo seu carro</div><p>Cadastre o carro com a quilometragem atual e registre cada serviço: troca de óleo, pneus, freios, revisões. O app avisa o que está vencendo por km ou por data e soma quanto você já gastou.</p><div class="acts"><button class="pri" data-act="newcar">Cadastrar carro</button><button data-act="sample">Ver com dados de exemplo</button></div></div>'+CARSVG+'</div>';
@@ -357,7 +391,11 @@ document.addEventListener('click',async e=>{
     lsDel(LKEY());lsDel(QKEY());lsDel('manut-last-user');
     await sb.auth.signOut();b.disabled=false;
   }
-  else if(a==='sel'){setSel(b.dataset.id);$('#q').value='';$('#ft').value='';render()}
+  else if(a==='sel'){setSel(b.dataset.id);view='car';$('#q').value='';$('#ft').value='';render()}
+  else if(a==='showdue'){view='due';render();scrollTo(0,0)}
+  else if(a==='opencar'){setSel(b.dataset.id);view='car';$('#q').value='';$('#ft').value='';render();scrollTo(0,0)}
+  else if(a==='duerec'){setSel(b.dataset.id);openRec(null,b.dataset.tipo)}
+  else if(a==='duemode'){dueMode=b.dataset.v;try{localStorage.setItem('manut-due-mode',dueMode)}catch{}render()}
   else if(a==='newcar')openCar();
   else if(a==='editcar')openCar(c);
   else if(a==='newrec')openRec();

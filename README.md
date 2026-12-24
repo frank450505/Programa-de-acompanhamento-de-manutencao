@@ -2,6 +2,7 @@
 
 App para acompanhar a manutenção dos seus carros: troca de óleo, pneus, freios, revisões e o que mais precisar.
 Mostra o que está vencendo por km ou por data e soma quanto você já gastou.
+A tela **Vencidos** reúne, de todos os carros, os serviços atrasados e os que vencem em breve (até 1.000 km ou 30 dias).
 
 Só entra quem o administrador autorizar: cada pessoa recebe um **e-mail e senha** e vê só os próprios carros.
 O login e os dados ficam no [Supabase](https://supabase.com), e a página fica no GitHub Pages.
